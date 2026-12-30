@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Game Template</title>
+    
+<script type="module">
+import init, * as bindings from './game-065de6f840f1c90e.js';
+
+window.wasmBindings = bindings;
+
+let wasm;
+try {
+
+    wasm = await init({ module_or_path: './game-e1a5d5cbcb080d31_bg.wasm' });
+} catch (error) {
+    dispatchEvent(new CustomEvent("TrunkApplicationStartupFailed", {detail: {error}}));
+    throw error;
+}
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+    <link rel="icon" href="./icon-b8aa19b4d6019fe5.svg" integrity="sha384-HVdzhe5lmli0HEfhz8irkJ29GZeZK0zq34F1BMtiK4/G5C0/0uAs2zyR3pE0QFsT"/>
+    <style>
+      html, body {
+        margin: 0; height: 100%; overflow: hidden; background: #1b1f24;
+        /* Dragging is for playing, not for scrolling, zooming or selecting the page. */
+        touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+      }
+      #game { display: block; outline: none; touch-action: none; }
+      #loading {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        background: #1b1f24; color: #d5dbe1; font: 16px system-ui, sans-serif; pointer-events: none;
+      }
+      /* Shown by clipboard.js where the page may not use the clipboard itself. */
+      dialog { border: 0; border-radius: 10px; background: #2a3038; color: #fff; font: 16px system-ui, sans-serif; }
+      dialog form { display: grid; gap: 12px; width: min(420px, 80vw); }
+      dialog textarea {
+        width: 100%; height: 7em; margin-top: 8px; box-sizing: border-box; font: 13px monospace;
+        touch-action: auto; -webkit-user-select: text; user-select: text;
+      }
+      dialog button { padding: 12px; font: inherit; }
+    </style>
+  <link rel="modulepreload" href="./game-065de6f840f1c90e.js" crossorigin="anonymous" integrity="sha384-myxi5xXFptqDHZpub8HjcY1UEicf3q+sPPABrkbXYGLYZa2GMOcwwJ9BfdDqnHMd"><link rel="modulepreload" href="./snippets/game_net-7b0210f4557349f2/src/background.js" crossorigin="anonymous" integrity="sha384-rWd3TBP3CUuEgXMlML5kTHtJbZxv0kNMwoZp9fgCgYtK08HaUI2O3RBqVj4droX+"><link rel="modulepreload" href="./snippets/game_net-7b0210f4557349f2/src/peer/browser.js" crossorigin="anonymous" integrity="sha384-6XImjrgY7FiolC4cTDgAfPHGN6TgwBT1P8d1PYq1i/MtFUc39/z9OrYCsziSdrpt"><link rel="modulepreload" href="./snippets/game_client-368f3d270575c6a9/src/clipboard.js" crossorigin="anonymous" integrity="sha384-8ZCxiMi0xc1LBD6pqNJWmkutYwfxPuEMxssPHfPIvwjrP1EzikMKqXyJUM5MXoce"><link rel="preload" href="./game-e1a5d5cbcb080d31_bg.wasm" crossorigin="anonymous" integrity="sha384-t04SI8jk/cfTAZ6dBtInjSaIfzeWUN2wxT/dfZadN6dDJt2yGf8Aw0TDvrLAXf3t" as="fetch" type="application/wasm"></head>
+  <body>
+    <!-- Removed by launch.rs once the game is drawing. -->
+    <div id="loading">Loading…</div>
+    <canvas id="game" tabindex="0"></canvas>
+    <script>
+      const canvas = document.getElementById("game");
+
+      // Phones: use the whole screen, whichever way up they are held. Where unsupported (iPhone) it just stays put.
+      async function fillScreen() {
+        if (document.fullscreenElement) return;
+        try {
+          await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        } catch {}
+      }
+
+      canvas.addEventListener("click", async (event) => {
+        canvas.focus();
+        if (event.pointerType === "touch") return fillScreen();
+        // The game says when a click means "play" rather than "press this button".
+        const wanted = canvas.dataset.clickPlays === "yes";
+        if (!wanted || document.pointerLockElement) return;
+        try {
+          // Raw input: no OS mouse acceleration.
+          await canvas.requestPointerLock({ unadjustedMovement: true });
+        } catch (error) {
+          // Unsupported here, or clicked again too soon after pressing Esc.
+          if (error.name === "NotSupportedError") {
+            canvas.requestPointerLock()?.catch?.(() => {});
+          }
+        }
+      });
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+      // Browser shortcuts that would interrupt play. F5, F11 and F12 are left alone.
+      const taken = new Set(["F1", "F3", "F4", "F6", "F7", "Space", "Tab", "Quote", "Slash",
+        "AltLeft", "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+      addEventListener("keydown", (event) => {
+        if (event.target.closest?.("dialog")) return;
+        if (taken.has(event.code) && !event.ctrlKey && !event.metaKey) event.preventDefault();
+        // Ctrl pressed out of habit must not open a save or bookmark dialog mid-game.
+        if (event.ctrlKey && /^(Key[ASDEFG]|Space)$/.test(event.code) && document.pointerLockElement) {
+          event.preventDefault();
+        }
+      });
+
+      addEventListener("TrunkApplicationStarted", () => {
+        canvas.focus();
+      });
+    </script>
+  </body>
+</html>
